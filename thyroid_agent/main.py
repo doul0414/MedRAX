@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
 
 from thyroid_agent.agent import ThyroidAgent
+from thyroid_agent.llm import GPTOss20BLLM
 from thyroid_agent.tools import (
     CDFIAnalysisTool,
     PixelSpacingTool,
@@ -75,10 +75,12 @@ def initialize_agent(
     prompt_file: str,
     image_paths: List[str],
     tools_to_use: Optional[List[str]] = None,
-    model: str = "gpt-4o",
-    temperature: float = 0.7,
-    top_p: float = 0.95,
-    openai_kwargs: Optional[Dict] = None,
+    model_name: str = "openai/gpt-oss-20b",
+    max_new_tokens: int = 1500,
+    temperature: float = 0.6,
+    top_p: float = 0.6,
+    reasoning_effort: str = "medium",
+    device: str = "cuda",
 ) -> tuple[ThyroidAgent, Dict]:
     """
     Initialize the thyroid analysis agent with specified configuration.
@@ -88,10 +90,12 @@ def initialize_agent(
         prompt_file: Path to system prompts file
         image_paths: List of image file paths to analyze
         tools_to_use: List of tool names to enable (None = all tools)
-        model: OpenAI model name
-        temperature: Sampling temperature
-        top_p: Nucleus sampling parameter
-        openai_kwargs: Additional kwargs for ChatOpenAI
+        model_name: Model name (default: "openai/gpt-oss-20b")
+        max_new_tokens: Maximum tokens to generate (default: 1500)
+        temperature: Sampling temperature (default: 0.6)
+        top_p: Nucleus sampling parameter (default: 0.6)
+        reasoning_effort: Reasoning effort level: "low", "medium", "high" (default: "medium")
+        device: Device for model inference (default: "cuda")
 
     Returns:
         Tuple of (agent, tools_dict)
@@ -101,7 +105,8 @@ def initialize_agent(
         ...     config_path="config.json",
         ...     prompt_file="system_prompts.txt",
         ...     image_paths=["img1.jpg", "img2.jpg"],
-        ...     model="gpt-4o",
+        ...     model_name="openai/gpt-oss-20b",
+        ...     reasoning_effort="medium",
         ... )
     """
     # Load configuration
@@ -166,15 +171,19 @@ def initialize_agent(
     # Create checkpointer for state persistence
     checkpointer = MemorySaver()
 
-    # Initialize language model
-    print(f"\nInitializing language model: {model}")
-    openai_kwargs = openai_kwargs or {}
+    # Initialize gpt-oss-20b model with Harmony encoding
+    print(f"\nInitializing language model: {model_name}")
+    print(f"  • Reasoning effort: {reasoning_effort}")
+    print(f"  • Temperature: {temperature}, Top-p: {top_p}")
+    print(f"  • Device: {device}")
 
-    llm = ChatOpenAI(
-        model=model,
+    llm = GPTOss20BLLM(
+        model_name=model_name,
+        max_new_tokens=max_new_tokens,
         temperature=temperature,
         top_p=top_p,
-        **openai_kwargs,
+        reasoning_effort=reasoning_effort,
+        device=device,
     )
 
     # Create agent
@@ -255,22 +264,41 @@ Examples:
 
     # Model arguments
     parser.add_argument(
-        "--model",
+        "--model-name",
         type=str,
-        default="gpt-4o",
-        help="OpenAI model name (default: gpt-4o)",
+        default="openai/gpt-oss-20b",
+        help="Model name (default: openai/gpt-oss-20b)",
+    )
+    parser.add_argument(
+        "--max-new-tokens",
+        type=int,
+        default=1500,
+        help="Maximum tokens to generate (default: 1500)",
     )
     parser.add_argument(
         "--temperature",
         type=float,
-        default=0.7,
-        help="Sampling temperature (default: 0.7)",
+        default=0.6,
+        help="Sampling temperature (default: 0.6)",
     )
     parser.add_argument(
         "--top-p",
         type=float,
-        default=0.95,
-        help="Nucleus sampling parameter (default: 0.95)",
+        default=0.6,
+        help="Nucleus sampling parameter (default: 0.6)",
+    )
+    parser.add_argument(
+        "--reasoning-effort",
+        type=str,
+        default="medium",
+        choices=["low", "medium", "high"],
+        help="Reasoning effort level (default: medium)",
+    )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default="cuda",
+        help="Device for model inference (default: cuda)",
     )
 
     # Output arguments
@@ -298,13 +326,6 @@ Examples:
         parser.print_help()
         return 1
 
-    # Get OpenAI credentials
-    openai_kwargs = {}
-    if api_key := os.getenv("OPENAI_API_KEY"):
-        openai_kwargs["api_key"] = api_key
-    if base_url := os.getenv("OPENAI_BASE_URL"):
-        openai_kwargs["base_url"] = base_url
-
     # Initialize agent
     try:
         agent, tools_dict = initialize_agent(
@@ -312,10 +333,12 @@ Examples:
             prompt_file=args.prompts,
             image_paths=image_paths,
             tools_to_use=args.tools,
-            model=args.model,
+            model_name=args.model_name,
+            max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_p=args.top_p,
-            openai_kwargs=openai_kwargs,
+            reasoning_effort=args.reasoning_effort,
+            device=args.device,
         )
     except Exception as e:
         print(f"\nError initializing agent: {e}")
@@ -366,7 +389,8 @@ Examples:
                 f.write("=" * 70 + "\n")
                 f.write(f"生成时间: {timestamp}\n")
                 f.write(f"图像数量: {len(image_paths)}\n")
-                f.write(f"模型: {args.model}\n")
+                f.write(f"模型: {args.model_name}\n")
+                f.write(f"推理强度: {args.reasoning_effort}\n")
                 f.write("=" * 70 + "\n\n")
                 f.write(report)
 

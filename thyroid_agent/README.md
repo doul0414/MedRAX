@@ -1,10 +1,10 @@
 # Thyroid Ultrasound Analysis Agent
 
-A professional thyroid ultrasound image analysis agent built with **LangChain** and **LangGraph**, following the MedRAX architecture patterns.
+A professional thyroid ultrasound image analysis agent built with **LangChain**, **LangGraph**, and **local gpt-oss-20b model** with **Harmony encoding**, following the MedRAX architecture patterns.
 
 ## Overview
 
-This agent orchestrates multiple medical image analysis tools to generate comprehensive ultrasound reports for thyroid nodules. It uses a StateGraph workflow to intelligently coordinate:
+This agent orchestrates multiple medical image analysis tools to generate comprehensive ultrasound reports for thyroid nodules. It uses **local gpt-oss-20b model** with **Harmony encoding** for reasoning, combined with **LangGraph StateGraph** workflow to intelligently coordinate:
 
 - Nodule segmentation and classification
 - CDFI blood flow analysis
@@ -67,7 +67,13 @@ cd MedRAX
 pip install -r thyroid_agent/requirements.txt
 ```
 
-### 3. Configure the agent
+### 3. Install openai-harmony
+
+```bash
+pip install openai-harmony
+```
+
+### 4. Configure the agent
 
 Edit `thyroid_agent/config.json` with your model paths:
 
@@ -88,13 +94,13 @@ Edit `thyroid_agent/config.json` with your model paths:
 }
 ```
 
-### 4. Set OpenAI credentials
+### 5. Verify setup
 
 ```bash
-export OPENAI_API_KEY="your-api-key"
-# Optional: for custom endpoints
-export OPENAI_BASE_URL="https://your-custom-endpoint.com/v1"
+python thyroid_agent/test_setup.py
 ```
+
+**Note**: This agent uses **local gpt-oss-20b model**, so no OpenAI API key is required!
 
 ## Usage
 
@@ -117,13 +123,19 @@ python thyroid_agent/main.py \
   --config thyroid_agent/config.json \
   --tools SegmentationClassificationTool TIRADSFeaturesTool CDFIAnalysisTool
 
-# Customize model and parameters
+# Customize model parameters and reasoning effort
 python thyroid_agent/main.py \
   --image-dir /data/images \
   --config thyroid_agent/config.json \
-  --model gpt-4o \
-  --temperature 0.6 \
-  --top-p 0.9
+  --reasoning-effort high \
+  --temperature 0.5 \
+  --max-new-tokens 2000
+
+# Use CPU instead of GPU
+python thyroid_agent/main.py \
+  --image-dir /data/images \
+  --config thyroid_agent/config.json \
+  --device cpu
 
 # Stream execution with real-time updates
 python thyroid_agent/main.py \
@@ -147,13 +159,15 @@ from thyroid_agent.main import initialize_agent, get_image_paths
 # Get image paths
 image_paths = get_image_paths(image_dir="/data/thyroid_images")
 
-# Initialize agent
+# Initialize agent with gpt-oss-20b
 agent, tools = initialize_agent(
     config_path="config.json",
     prompt_file="thyroid_agent/docs/system_prompts.txt",
     image_paths=image_paths,
-    model="gpt-4o",
-    temperature=0.7,
+    model_name="openai/gpt-oss-20b",  # Local model
+    reasoning_effort="medium",         # LOW, MEDIUM, HIGH
+    temperature=0.6,
+    device="cuda",
 )
 
 # Run analysis

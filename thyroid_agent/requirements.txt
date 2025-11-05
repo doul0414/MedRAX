@@ -1,8 +1,10 @@
 # Core LangChain dependencies
 langchain-core>=0.1.0
 langchain-community>=0.0.10
-langchain-openai>=0.0.2
 langgraph>=0.0.10
+
+# Harmony encoding for gpt-oss-20b
+openai-harmony
 
 # LLM and ML frameworks
 torch>=2.0.0
