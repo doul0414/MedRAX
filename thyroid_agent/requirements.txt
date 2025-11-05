@@ -1,0 +1,23 @@
+# Core LangChain dependencies
+langchain-core>=0.1.0
+langchain-community>=0.0.10
+langchain-openai>=0.0.2
+langgraph>=0.0.10
+
+# LLM and ML frameworks
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+
+# Data validation and processing
+pydantic>=2.0.0
+numpy<2
+pillow>=9.0.0
+
+# Medical image processing (if not already installed)
+# pyradiomics>=3.0.0
+# SimpleITK>=2.0.0
+
+# Utilities
+python-dateutil>=2.8.0
+pathlib>=1.0.1

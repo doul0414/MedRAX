@@ -1,0 +1,26 @@
+{
+  "segmentation_model_checkpoint": "/data2/chenshiyu/thyroid/newSwinUnet/outputs/experiment_20251101_114715/best_loss_model.pth",
+  "segmentation_model_dir": "/path/to/segmentation_model",
+
+  "cdfi_tool_dir": "/path/to/cdfi_tool",
+  "cdfi_prototypes": "/path/to/cdfi_tool/output/prototypes.json",
+  "rgb_threshold": 40,
+  "min_flow_ratio": 0.001,
+
+  "spacing_tool_dir": "/path/to/spacing_tool",
+  "spacing_model_checkpoint": "/path/to/spacing_tool/output/best_model.pth",
+
+  "radiomics_tool_dir": "/path/to/radiomics_tool",
+
+  "tirads_predictor_dir": "/data2/chenshiyu/ThyroidCLIP/ThyroidClassfication/testModel",
+  "tirads_model_checkpoint": "/data2/chenshiyu/ThyroidCLIP/ThyroidClassfication/testModel/best_model_swin_t.pth",
+  "tirads_backbone": "swin_t",
+
+  "temp_dir": "./temp_agent_results",
+  "log_dir": "./logs",
+  "device": "cuda",
+
+  "model": "gpt-4o",
+  "temperature": 0.7,
+  "top_p": 0.95
+}
